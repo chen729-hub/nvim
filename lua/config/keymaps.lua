@@ -6,6 +6,8 @@
 
 local map = vim.keymap.set
 
+map("n", "<leader>mr", "<C-o>", { silent = true, desc = "返回上次跳转位置" })
+
 -- ==========================================
 -- 1. 常用核心控制
 -- ==========================================
@@ -164,7 +166,7 @@ map("n", "<leader>fh", "<cmd>Telescope help_tags<CR>",  { noremap = true, silent
 -- 6. 终端 (ToggleTerm)
 -- ==========================================
 
--- 常驻 TUI 终端工厂（omp / Codex / lazygit / shell 共用）。
+-- 常驻 TUI 终端工厂（omp / Codex / Antigravity / lazygit / shell 共用）。
 -- 终端实例缓存在模块 local，避免每次 toggle 重建进程。
 local tui_terms = {}
 
@@ -208,6 +210,11 @@ map({ "n", "t" }, "<C-\\>", function()
   vim.cmd("botright " .. math.max(10, math.floor(vim.o.lines * 0.3)) .. "split")
   t.window = vim.api.nvim_get_current_win()
   vim.api.nvim_win_set_buf(t.window, t.bufnr)
+  vim.wo[t.window].number = false
+  vim.wo[t.window].relativenumber = false
+  vim.wo[t.window].signcolumn = "no"
+  vim.wo[t.window].foldcolumn = "0"
+  vim.wo[t.window].cursorline = false
   ui.hl_term(t)
   if t.on_open then t:on_open() end
   vim.cmd("startinsert") -- 像 VSCode 一样：打开即输入
@@ -260,12 +267,17 @@ map("n", "<leader>p", "<cmd>PicListToggle<CR>", { noremap = true, silent = true,
 map("n", "<leader>r",  "<cmd>RunCode<CR>",    { noremap = true, silent = true, desc = "运行当前文件" })
 map("n", "<leader>rp", "<cmd>RunProject<CR>", { noremap = true, silent = true, desc = "运行项目" })
 map("n", "<leader>rc", "<cmd>RunClose<CR>",   { noremap = true, silent = true, desc = "关闭运行窗口" })
+map("n", "<leader>cn", function()
+  local enabled = require("config.sandbox").toggle_network()
+  vim.notify("代码沙盒网络已" .. (enabled and "开启" or "关闭"))
+end, { silent = true, desc = "代码：切换沙盒网络" })
 
 -- ==========================================
 -- 9. 临时文件
 -- ==========================================
 
 map("n", "<leader>l", "<cmd>TempFileType<CR>", { desc = "切换临时文件语言" })
+map("n", "<leader>;", "<cmd>Dashboard<CR>",    { silent = true, desc = "打开启动看板" })
 
 -- ==========================================
 -- 10. 调试 (DAP) —— 从 lua/plugins/dap.lua 迁移至此
@@ -301,70 +313,61 @@ map("n", "<leader>wk", "<C-w>k",          { silent = true, desc = "窗口：移�
 map("n", "<leader>wl", "<C-w>l",          { silent = true, desc = "窗口：移到右边" })
 
 -- ==========================================
--- 14. AI / Git TUI (omp + Codex + lazygit)
+-- 14. AI / Git TUI (omp + Codex + Antigravity + lazygit)
 -- ------------------------------------------------------------------
--- 复用第 6 节的 toggle_tui 起常驻 TUI，首次按键才 lazy 创建。
+-- AI 助手统一由 config.ai_panel 管理：右侧固定 56 列，召唤多个时自动上下等分高度
+-- （2 个二等分，3 个三等分），关闭任意一个时其余自动重新均分。
 -- ==========================================
 
--- <leader>ao : 右侧分栏常驻 omp 会话
+local function bind_ai_esc(term, desc)
+  vim.keymap.set("t", "<Esc>", "<Esc>", {
+    buffer = term.bufnr, noremap = true, silent = true, nowait = true,
+    desc = desc,
+  })
+end
+
+-- <leader>ao : 右侧固定栏常驻 omp 会话
 --   omp.nvim 会把这个会话设为活跃目标，自动同步当前文件 / 光标 / 选区
 map("n", "<leader>ao", function()
-  toggle_tui("omp", {
+  require("config.ai_panel").toggle("omp", {
+    bin = "omp",
+    missing_msg = "找不到 omp，请确认 omp 已安装并在 PATH 中",
     cmd = "omp",
-    direction = "vertical",
-    hidden = true,
-    close_on_exit = true,
-    -- 竖分栏宽度（列数）。toggleterm 默认 size=12，对 omp 这种宽排版
-    -- TUI 太窄；显式传入的 size 优先于 persist_size 的记忆值，所以每次
-    -- 打开都是这个宽度，手动调整只活到本次关闭。想改默认改这个数。
-    size = 56,
     on_open = function(term)
-      -- omp buffer 内单 Esc 透传打断 AI。
-      -- buffer-local + nowait：无前缀歧义、不等 timeoutlen，单击立即透传。
-      -- 副作用：此 buffer 里双击 <Esc><Esc> 也不再退 normal（第一个 Esc 已被本映射吃掉）；
-      --   想退 normal 操纵窗口用 <C-\><C-n>，或再按 <leader>ao 收起。
-      vim.keymap.set("t", "<Esc>", "<Esc>", {
-        buffer = term.bufnr, noremap = true, silent = true, nowait = true,
-        desc = "omp: 透传 Esc（打断 AI）",
-      })
+      -- omp buffer 内单 Esc 透传打断 AI；想退 normal 用 <C-\><C-n>，再按 <leader>ao 收起。
+      bind_ai_esc(term, "omp: 透传 Esc（打断 AI）")
     end,
   })
 end, { silent = true, desc = "智能助手：切换 omp 终端" })
 
--- <leader>ac : 右侧分栏常驻 Codex 会话；隐藏面板不会结束进程。
+-- <leader>ac : 右侧固定栏常驻 Codex 会话；隐藏面板不会结束进程。
 map("n", "<leader>ac", function()
-  if vim.fn.executable("codex") ~= 1 then
-    vim.notify("找不到 codex，请确认 Codex CLI 已安装并在 PATH 中", vim.log.levels.ERROR)
-    return
-  end
-  toggle_tui("codex", {
+  require("config.ai_panel").toggle("codex", {
+    bin = "codex",
+    missing_msg = "找不到 codex，请确认 Codex CLI 已安装并在 PATH 中",
     -- 避免 OSC 9 完成通知在嵌套终端中回流到 Codex 输入区。
     cmd = "codex -c tui.notifications=false",
     -- Codex 自己控制 TUI 光标和输入区；不要在每次输出时强制移动到 buffer 末尾。
     auto_scroll = false,
-    dir = vim.fn.getcwd(),
-    direction = "vertical",
-    hidden = true,
-    close_on_exit = true,
-    size = 56,
-    -- 不继承全局 on_create 的 shell 初始化，避免向 Codex 输入激活 venv 的命令。
-    on_create = function() end,
     on_open = function(term)
-      -- 其他终端已经打开时，ToggleTerm 会从该窗口继续切分；移到最右侧。
-      vim.cmd("wincmd L")
-      vim.api.nvim_win_set_width(term.window, term.size)
-      -- 编辑器的滚动边距会影响终端视口；TUI 使用完整可见区域。
-      vim.wo[term.window].scrolloff = 0
-      vim.wo[term.window].sidescrolloff = 0
-      vim.keymap.set("t", "<Esc>", "<Esc>", {
-        buffer = term.bufnr, noremap = true, silent = true, nowait = true,
-        desc = "Codex: 透传 Esc",
-      })
-      -- 单 Esc 留给 Codex；用 <C-\><C-n> 返回普通模式后再按 <leader>ac。
-      vim.cmd("startinsert")
+      bind_ai_esc(term, "Codex: 透传 Esc")
     end,
   })
 end, { silent = true, desc = "智能助手：切换 Codex 终端" })
+
+-- <leader>aa : 右侧固定栏常驻 Antigravity CLI (agy) 会话；隐藏面板不会结束进程。
+map("n", "<leader>aa", function()
+  require("config.ai_panel").toggle("antigravity", {
+    bin = "agy",
+    missing_msg = "找不到 agy，请确认 Antigravity CLI 已安装并在 PATH 中",
+    cmd = "agy",
+    -- Antigravity CLI 自己控制 TUI 光标和输入区；不要在每次输出时强制移动到 buffer 末尾。
+    auto_scroll = false,
+    on_open = function(term)
+      bind_ai_esc(term, "Antigravity: 透传 Esc")
+    end,
+  })
+end, { silent = true, desc = "智能助手：切换 Antigravity CLI 终端" })
 
 -- <leader>g : 浮动 lazygit
 map("n", "<leader>g", function()

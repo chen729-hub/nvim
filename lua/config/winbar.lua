@@ -79,7 +79,8 @@ end
 
 -- 这些 filetype / buftype 的窗口不画标签栏
 local skip_ft = { ["neo-tree"]=true, ["spectre_panel"]=true, ["toggleterm"]=true,
-                  ["alpha"]=true, ["TelescopePrompt"]=true, ["yazi"]=true }
+                  ["alpha"]=true, ["snacks_dashboard"]=true, ["html_preview"]=true,
+                  ["TelescopePrompt"]=true, ["yazi"]=true }
 
 -- ---------------------------------------------------------------------------
 -- per-window 标签列表

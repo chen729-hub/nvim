@@ -105,6 +105,9 @@ return {
       local orig_open = manage.open_project
       manage.open_project = function(name)
         orig_open(name)
+        -- 切项目后清空 projectmgr/shada 恢复出的历史搜索寄存器与残留高亮
+        pcall(vim.fn.setreg, "/", "")
+        vim.opt.hlsearch = false
         pcall(ensure_file_open)
       end
       projectmgr.open_project = manage.open_project

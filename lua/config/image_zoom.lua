@@ -2,7 +2,7 @@
 local M = {}
 local api = vim.api
 local links = require("config.image_links")
-local state, installed, previous_mouse
+local state, pending, installed, previous_mouse
 local fallback = "<Plug>(ImageZoomMouseFallback)"
 
 local function notify(text)
@@ -23,6 +23,7 @@ local function box()
 end
 
 function M.close(restore)
+  pending = nil
   local current = state
   if not current then return end
   state = nil
@@ -35,31 +36,7 @@ function M.close(restore)
   end
 end
 
-function M.open(source, source_buf)
-  if state and not source then return end
-  source_buf = source_buf or api.nvim_get_current_buf()
-  if not api.nvim_buf_is_valid(source_buf) then return end
-  if not source or source == "" then
-    local cursor = api.nvim_win_get_cursor(0)
-    source = links.find(api.nvim_buf_get_lines(source_buf, 0, -1, false), cursor[1], cursor[2] + 1)
-  end
-  if not source then notify("请将光标放在图片链接上，或点击正文中的图片"); return end
-  local snacks = require("snacks")
-  if not snacks.image.supports_terminal() then
-    notify("当前终端不支持图片预览，请在 Kitty 中打开 Neovim")
-    return
-  end
-  -- 网络地址按原样交给已有下载器，不能改动签名 URL 中的 + 或百分号。
-  if not source:lower():match("^https?://") then
-    local base = vim.fn.fnamemodify(api.nvim_buf_get_name(source_buf), ":h")
-    local resolved, reason = links.resolve(source, base)
-    if not resolved then notify(reason); return end
-    if vim.fn.filereadable(resolved) == 0 then
-      resolved = snacks.image.doc.resolve(source_buf, source)
-    end
-    if vim.fn.filereadable(resolved) == 0 then notify("未找到图片：" .. source); return end
-    source = resolved
-  end
+local function show(snacks, source, source_buf)
   M.close(false)
   local current = { source = source, source_win = api.nvim_get_current_win(), source_buf = source_buf }
   current.buf = api.nvim_create_buf(false, true)
@@ -90,6 +67,95 @@ function M.open(source, source_buf)
   })
 end
 
+function M.open(source, source_buf)
+  if state and not source then return end
+  pending = nil
+  source_buf = source_buf or api.nvim_get_current_buf()
+  if not api.nvim_buf_is_valid(source_buf) then return end
+  if not source or source == "" then
+    local cursor = api.nvim_win_get_cursor(0)
+    source = links.find(api.nvim_buf_get_lines(source_buf, 0, -1, false), cursor[1], cursor[2] + 1)
+  end
+  if not source then notify("请将光标放在图片链接上，或点击正文中的图片"); return end
+  local snacks = require("snacks")
+  if not snacks.image.supports_terminal() then
+    notify("当前终端不支持图片预览，请在 Kitty 中打开 Neovim")
+    return
+  end
+  -- Preserve signed HTTP URLs for the existing downloader.
+  if source:lower():match("^https?://") then return show(snacks, source, source_buf) end
+  local filename = api.nvim_buf_get_name(source_buf)
+  local base = vim.fn.fnamemodify(filename, ":h")
+  local resolved, reason = links.resolve(source, base)
+  if not resolved then notify(reason); return end
+  if vim.fn.filereadable(resolved) == 0 then resolved = snacks.image.doc.resolve(source_buf, source) end
+  if vim.fn.filereadable(resolved) == 1 then return show(snacks, resolved, source_buf) end
+
+  local source_win, tick = api.nvim_get_current_win(), api.nvim_buf_get_changedtick(source_buf)
+  local request = {}
+  local function still_current()
+    return api.nvim_get_current_win() == source_win and api.nvim_get_current_buf() == source_buf
+      and api.nvim_buf_get_changedtick(source_buf) == tick
+  end
+  pending = request
+  local function finish(path, _, matches)
+    if pending ~= request then return end
+    pending = nil
+    if not still_current() then return end
+    if path then return show(snacks, path, source_buf) end
+    if matches and #matches > 1 then
+      vim.ui.select(matches, { prompt = "选择图片" }, function(item)
+        if item and still_current() then show(snacks, item, source_buf) end
+      end)
+    else
+      notify("未找到图片：" .. source)
+    end
+  end
+  if not require("config.obsidian_links").resolve_attachment(source, filename, finish) then finish() end
+end
+
+local function virtual_hit(buf, win, mouse, ns)
+  local info = vim.fn.getwininfo(win)[1]
+  local groups = {}
+  for _, mark in ipairs(api.nvim_buf_get_extmarks(buf, -1, { info.topline - 1, 0 }, { info.botline - 1, -1 },
+    { details = true, type = "virt_lines" })) do
+    local details = mark[4]
+    local key = mark[2] * 2 + (details.virt_lines_above and 0 or 1)
+    local group = groups[key] or { marks = {}, height = 0 }
+    groups[key] = group
+    group.marks[#group.marks + 1] = mark
+    group.height = group.height + #details.virt_lines
+  end
+
+  -- Separator and image extmarks on the same row share one stack of virtual lines.
+  for _, group in pairs(groups) do
+    local mark = group.marks[1]
+    local row = mark[2]
+    local screen = vim.fn.screenpos(win, row + 1, 1)
+    if screen.row > 0 then
+      local height = api.nvim_win_text_height(win, { start_row = row, end_row = row, start_vcol = 0 }).all
+      local top = mark[4].virt_lines_above and screen.row - group.height or screen.row + height
+      local index = mouse.screenrow - top + 1
+      if index > 0 and index <= group.height then
+        for _, member in ipairs(group.marks) do
+          local details = member[4]
+          local virtual = details.virt_lines[index]
+          if virtual then
+            if details.ns_id == ns then
+              local left = info.wincol + (details.virt_lines_leftcol and 0 or info.textoff)
+              local right = left
+              for _, chunk in ipairs(virtual) do right = right + vim.fn.strdisplaywidth(chunk[1]) end
+              if mouse.screencol >= left and mouse.screencol < right then return member end
+            end
+            break
+          end
+          index = index - #details.virt_lines
+        end
+      end
+    end
+  end
+end
+
 -- 可见图片占用虚拟行，getmousepos().line 不一定指向它的 Markdown 源码行。
 function M.hit_test(mouse)
   local win = mouse.winid or 0
@@ -105,33 +171,37 @@ function M.hit_test(mouse)
   end
   local ns = api.nvim_get_namespaces()["snacks.image"]
   if ns and mouse.screenrow and mouse.screencol then
-    local info = vim.fn.getwininfo(win)[1]
-    for _, mark in ipairs(api.nvim_buf_get_extmarks(buf, ns, 0, -1, { details = true })) do
-      local details = mark[4]
-      if details.virt_lines and #details.virt_lines > 0 then
-        local row = mark[2] + 1
-        local screen = vim.fn.screenpos(win, row, 1)
-        local top = details.virt_lines_above and (screen.row - #details.virt_lines) or (screen.row + 1)
-        local index = mouse.screenrow - top + 1
-        local virtual = details.virt_lines[index]
-        if screen.row > 0 and virtual then
-          local text = {}
-          for _, chunk in ipairs(virtual) do text[#text + 1] = chunk[1] end
-          local left = info.wincol + info.textoff
-          if mouse.screencol >= left and mouse.screencol < left + vim.fn.strdisplaywidth(table.concat(text)) then
-            local hit = target(row, mark[3] + 1)
-            if hit then return hit end
-          end
-        end
-      end
+    local mark = virtual_hit(buf, win, mouse, ns)
+    if mark then
+      local hit = target(mark[2] + 1, mark[3] + 1)
+      if hit then return hit end
     end
   end
   if (mouse.line or 0) > 0 then return target(mouse.line, mouse.column or 1, true) end
 end
 
 function M.click()
-  local target = M.hit_test(vim.fn.getmousepos())
-  if not target then return previous_mouse and fallback or "<LeftMouse>" end
+  pending = nil
+  local mouse = vim.fn.getmousepos()
+  local default = previous_mouse and fallback or "<LeftMouse>"
+  local current = state
+  if current then
+    if mouse.winid == current.win then return "<Ignore>" end
+    -- Expression mappings cannot close windows while Neovim is reading a key.
+    vim.schedule(function()
+      if state == current then M.close() end
+    end)
+    return default
+  end
+
+  if mouse.winid ~= 0 and (mouse.line or 0) > 0 and api.nvim_win_is_valid(mouse.winid)
+      and vim.bo[api.nvim_win_get_buf(mouse.winid)].filetype == "excalidraw_canvas" then
+    vim.schedule(function() require("config.excalidraw_canvas").click(mouse) end)
+    return "<Ignore>"
+  end
+
+  local target = M.hit_test(mouse)
+  if not target then return default end
   vim.schedule(function()
     if api.nvim_win_is_valid(target.win) and api.nvim_buf_is_valid(target.buf)
         and api.nvim_win_get_buf(target.win) == target.buf

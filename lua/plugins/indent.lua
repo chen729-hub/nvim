@@ -13,7 +13,7 @@ return {
     exclude = {
       filetypes = {
         "neo-tree", "toggleterm", "TelescopePrompt", "help",
-        "alpha", "dashboard", "Trouble", "spectre_panel",
+        "alpha", "dashboard", "snacks_dashboard", "html_preview", "Trouble", "spectre_panel",
       },
     },
   },

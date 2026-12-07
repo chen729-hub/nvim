@@ -1,0 +1,6 @@
+/private/
+/settings.json
+/.livesync/
+/node_modules/
+/test-results/
+*.log

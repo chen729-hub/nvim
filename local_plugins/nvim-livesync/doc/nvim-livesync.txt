@@ -1,0 +1,63 @@
+*nvim-livesync.txt*          Obsidian Self-hosted LiveSync client for Neovim
+
+==============================================================================
+CONTENTS                                                   *nvim-livesync*
+
+1. Setup                                              |nvim-livesync-setup|
+2. Commands                                        |nvim-livesync-commands|
+3. Safety                                            |nvim-livesync-safety|
+
+==============================================================================
+1. SETUP                                           *nvim-livesync-setup*
+
+>lua
+  require("nvim_livesync").setup({
+    auto_start = false,
+    vault_path = "E:/notes/vault",
+    state_dir = vim.fn.expand("~/nvim-livesync-state/vault-name"),
+    connection = {
+      source = "obsidian_data",
+      data_path = "E:/notes/vault/.obsidian/plugins/obsidian-livesync/data.json",
+    },
+  })
+<
+
+Node.js 20.18.1+ and the npm dependencies in the plugin root are required.
+
+==============================================================================
+2. COMMANDS                                     *nvim-livesync-commands*
+
+:LiveSyncStart       Connect and start bidirectional synchronisation.
+:LiveSyncStop        Save state and stop the bridge.
+:LiveSyncNow         Reconcile the whole configured vault.
+:LiveSyncDiff        Compare local and remote files; u uploads, d downloads.
+:LiveSyncStatus      Show status and counters.
+:LiveSyncDoctor      Show non-secret CouchDB compatibility information.
+:LiveSyncPush[!]     Push the current file. Bang explicitly chooses local.
+:LiveSyncPull[!]     Pull the current file. Bang explicitly chooses remote.
+:LiveSyncConflicts   Open recorded conflicts in quickfix.
+
+==============================================================================
+3. SAFETY                                         *nvim-livesync-safety*
+
+The first sync never overwrites differing files without a shared baseline.
+Unsaved Neovim buffers are protected. Conflict copies are written below
+state_dir/conflicts. Remote deletions are backed up below state_dir/trash by
+default. Empty databases require allow_initialize_empty=true.
+
+Deleted entries are handled from metadata even after their chunks are removed.
+Unreadable live documents are skipped, never interpreted as empty or deleted.
+LiveSyncStatus reports unreadable/unreadable_paths. After repairing the remote
+content, use LiveSyncNow to retry. Forced commands do not bypass this protection.
+
+LiveSyncDiff opens the comparison window immediately, including when the
+watcher is stopped. Select a file to see aligned, highlighted local and remote
+versions. Use / to filter, Tab to move between panes, u to upload, d to
+download, Enter to confirm, r to refresh and q to close. Previews support
+UTF-8 files up to 256 KiB.
+
+Root dotfiles and dot-directories (such as .env.obf and .obsidian/) are skipped
+to match the direct LiveSync client's disabled internal-file sync. This also
+applies to explicit push/pull commands and watches; local files are preserved.
+
+vim:tw=78:ts=8:noet:ft=help:norl:

@@ -8,7 +8,9 @@
 return {
   "folke/flash.nvim",
   event = "VeryLazy",
-  opts = {},
+  opts = {
+    jump = { nohlsearch = true },
+  },
   keys = {
     { "s",     mode = { "n", "x", "o" }, function() require("flash").jump() end,         desc = "Flash：跳转" },
     { "S",     mode = { "n", "x", "o" }, function() require("flash").treesitter() end,   desc = "Flash：选择语法节点" },

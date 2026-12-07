@@ -12,6 +12,8 @@ vim.g.maplocalleader = " "
 require("config.options")
 require("config.keymaps")
 require("config.autoreload")
+require("config.tempfile").setup()
+require("config.markdown_html").setup()
 
 -- ========================================================
 -- 自动化下载 / 安装 lazy.nvim 包管理器

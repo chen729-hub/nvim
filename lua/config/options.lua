@@ -26,6 +26,84 @@ vim.opt.smartindent = true
 -- 搜索
 vim.opt.ignorecase = true
 vim.opt.smartcase = true
+-- 默认关闭持久搜索高亮，且读 shada（含 ProjectMgr 切换项目）时不恢复上次高亮
+vim.opt.hlsearch = false
+vim.opt.shada:append("h")
+
+local search_group = vim.api.nvim_create_augroup("UserAutoHlSearch", { clear = true })
+
+-- 启动时清空 shada 残留的旧搜索寄存器（需在 vim.schedule 中执行，避开 autocmd 自动还原 @/）
+vim.api.nvim_create_autocmd("VimEnter", {
+  group = search_group,
+  once = true,
+  callback = function()
+    vim.schedule(function()
+      pcall(vim.fn.setreg, "/", "")
+      vim.opt.hlsearch = false
+    end)
+  end,
+})
+
+-- 只有真正进入 / 或 ? 搜索命令行时开启高亮；按 Esc 取消搜索则立即关闭
+vim.api.nvim_create_autocmd("CmdlineEnter", {
+  group = search_group,
+  pattern = { "/", "?" },
+  callback = function()
+    vim.opt.hlsearch = true
+  end,
+})
+
+vim.api.nvim_create_autocmd("CmdlineLeave", {
+  group = search_group,
+  pattern = { "/", "?" },
+  callback = function()
+    if vim.v.event and vim.v.event.abort then
+      vim.opt.hlsearch = false
+    end
+  end,
+})
+
+vim.api.nvim_create_autocmd("InsertEnter", {
+  group = search_group,
+  callback = function()
+    if vim.opt.hlsearch:get() then
+      vim.opt.hlsearch = false
+    end
+  end,
+})
+
+-- 智能搜索高亮：严格检查用户原始按键 typed（不看映射展开后的 char），
+-- 且 which-key 弹窗激活时不触发，避免 <leader> 组合键误开高亮
+local search_nav_keys = { n = true, N = true }
+local search_word_keys = { ["*"] = true, ["#"] = true }
+local ignore_keys = {
+  ["<Ignore>"] = true, ["<FocusGained>"] = true, ["<FocusLost>"] = true,
+  ["<MouseMove>"] = true, ["<ScrollWheelUp>"] = true, ["<ScrollWheelDown>"] = true,
+}
+
+vim.on_key(function(_char, typed)
+  if not typed or typed == "" then return end
+  if vim.fn.mode() ~= "n" then return end
+
+  local wk_state = package.loaded["which-key.state"]
+  if wk_state and wk_state.state ~= nil then
+    if vim.opt.hlsearch:get() then
+      vim.opt.hlsearch = false
+    end
+    return
+  end
+
+  local key = vim.fn.keytrans(typed)
+  if ignore_keys[key] then return end
+
+  if search_word_keys[key] or (search_nav_keys[key] and vim.fn.getreg("/") ~= "") then
+    if not vim.opt.hlsearch:get() then
+      vim.opt.hlsearch = true
+    end
+  elseif vim.opt.hlsearch:get() then
+    vim.opt.hlsearch = false
+  end
+end, vim.api.nvim_create_namespace("user_auto_hlsearch"))
 
 -- 编辑体验
 vim.opt.splitright = true

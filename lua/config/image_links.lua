@@ -32,7 +32,7 @@ local function destination(text, start)
 end
 
 local extensions = { png = true, jpg = true, jpeg = true, webp = true, gif = true,
-  bmp = true, tif = true, tiff = true, ico = true, avif = true }
+  bmp = true, tif = true, tiff = true, ico = true, avif = true, svg = true, heic = true }
 
 local function image_path(value)
   local path = value:lower():match("^[^?#]+") or ""
@@ -79,7 +79,10 @@ local function candidates(lines, row)
     i = math.max(last + 1, (finish or last) + 1)
   end
   for first, target, last in line:gmatch("()!%[%[([^%]]+)%]%]()") do
-    candidates[#candidates + 1] = { first, last - 1, target:match("^[^|]+"), target:match("^[^|]+") }
+    local path = vim.trim((target:gsub("\\?|.*$", "")))
+    if image_path(path) then
+      candidates[#candidates + 1] = { first, last - 1, path, path }
+    end
   end
   return candidates
 end

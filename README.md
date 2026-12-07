@@ -8,14 +8,16 @@
 
 ## 特色
 
-- **沙盒化代码运行**：`<leader>r` 一键运行当前文件。解释型/编译型语言全部走 `bubblewrap` 沙盒默认断网，编译产物落 `/tmp` 不污染项目目录；`SANDBOX=0` 关沙盒、`SANDBOX_NET=1` 放开网络。
+- **沙盒化代码运行**：`<leader>r` 一键运行当前文件。解释型/编译型语言走 `bubblewrap` 沙盒，`<leader>c` 后按 `n` 切换网络（默认开启）；编译产物落 `/tmp`，`SANDBOX=0` 可关闭沙盒。
 - **7 语言 LSP**：Lua / Python / Rust / JS·TS / Go / C·C++ / Bash，统一 `vim.lsp.config` 新 API 配置，root_dir 自动识别工程标记。
 - **多语言 DAP 调试**：Python (debugpy)、JS/TS (vscode-js-debug)、PHP (vscode-php-debug)、C·C++·Rust (codelldb)、Go (delve)，断点 / 单步 / 变量监视齐全。
 - **智能 code runner**：自动检测项目 `.venv`、区分 Cargo 项目与单文件 Rust、为 Go/Rust 显式注入绝对路径缓存目录避免沙盒里全量重编译。
 - **per-window winbar**：每个窗口顶部一条独立标签栏（取代全局 bufferline），按窗口显示 buffer 顺序。
 - **自定义 dms 主题**：`colors/dms.lua` + 配套 lualine 主题，另内置 catppuccin / base16 备选。
 - **treesitter 折叠**：折叠后显示首行内容 + 行数；`zM`/`zR`/`<leader>zz` 全套折叠键。
-- **AI / Git TUI 集成**：`<leader>ao` 右侧分栏常驻 omp 会话（自动同步当前文件/光标/选区），`<leader>ac` 右侧分栏常驻 Codex 会话，`<leader>g` 浮动 lazygit。
+- **纯 HTML 原地渲染 & 侧栏预览**：Markdown 内写的纯 HTML（`<table>`、`<details>`、`<form>`、`<input>`、`<video>`、`<font color>`、`<mark>`、`<b>/<u>/<s>/<kbd>` 等）自动原地渲染（光标移入展开编辑，且跳过 ```` ```html ```` 代码块）；纯 `.html` 文件按 `<leader>mh`（`:HtmlPreview`）可侧栏实时渲染预览。
+- **GitHub 贡献热力图启动看板**：基于 `snacks.dashboard` 双栏定制，带实时 3D 立体旋转 `C7CVIM` ASCII 标题，集成 GitHub 贡献日历（异步缓存 + 2080 代理兜底）、连续活跃天数/峰值统计、近 12 周趋势柱状图、本地码字与语言占比条、最近文件；`<leader>;` 随时呼出，看板内按 `m` 切换热力源（GitHub/综合/本地）、`u` 实时刷新，`:DashboardAnimToggle` 暂停/恢复旋转。
+- **AI / Git TUI 集成**：`<leader>ao` 右侧分栏常驻 omp 会话（自动同步当前文件/光标/选区），`<leader>ac` 右侧分栏常驻 Codex 会话，`<leader>aa` 右侧分栏常驻 Antigravity CLI 会话，`<leader>g` 浮动 lazygit。
 - **Git / 格式化 / 诊断 全家桶**：gitsigns 行内 hunk 操作（`<leader>h*`）、conform 保存即格式化（最小 diff 不破坏折叠）、trouble 诊断面板（`<leader>xx`）、spectre 全工程替换（`<leader>sr`）。
 - **flash 秒级光标跳转**：`s` + 两字符贴标签跳屏上任意处，LazyVim 默认方案。
 - **aerial 代码大纲 + 会话恢复**：`<leader>o` 实时符号树，persistence 按分支记忆窗口布局（`<leader>q*`）。
@@ -105,6 +107,7 @@ code_runner 一键运行 + LSP 都依赖系统 PATH 里的二进制：
 
 - **omp** — AI 辅助（`<leader>ao`）。装好后运行 `omp plugin install omp.nvim`。
 - **Codex CLI** — AI 辅助（`<leader>ac`），需 `codex` 命令在 `$PATH` 中。
+- **Antigravity CLI** — AI 辅助（`<leader>aa`），需 `agy` 命令在 `$PATH` 中。
 - **yazi** — 终端文件管理器（yazi.nvim 依赖）。
 - **shellcheck** — bashls 静态检查推荐。
 
@@ -140,6 +143,7 @@ nvim
 | `<C-c>` / `<C-v>` / `<C-x>` | 复制 / 粘贴 / 剪切（系统剪贴板） |
 | `<C-z>` | 智能撤销 |
 | `<F2>` | 另存为 |
+| `<leader>;` | 打开启动看板（GitHub 贡献热力图 / 活跃度） |
 | `Q` / `:Q` | 强制退出所有窗口（一键回终端） |
 
 ### 选择
@@ -222,24 +226,26 @@ nvim
 |---|---|
 | `<leader>ao` | 切换 omp 终端（自动同步上下文） |
 | `<leader>ac` | 切换 Codex 终端（右侧，保留会话） |
+| `<leader>aa` | 切换 Antigravity CLI 终端（右侧，保留会话） |
 | `<leader>g` | 浮动 lazygit |
 
-Codex 首次打开时使用 Neovim 当前工作目录。收起后再次打开会继续同一会话；退出 Codex 后再次打开则启动新会话。在 AI 终端内按 `Ctrl-\`、`Ctrl-n` 返回普通模式，再按对应快捷键收起。单独按 `Esc` 会直接传给 AI。Codex 此入口只提供终端集成，不自动同步编辑器选区。
+Codex 与 Antigravity CLI 首次打开时使用 Neovim 当前工作目录。所有 AI 助手统一在最右侧固定 56 列打开，同时召唤多个时在右侧同一列上下等分高度（2 个二等分、3 个三等分），关闭任一助手后其余自动重新均分。收起后再次打开会继续同一会话；退出后再次打开则启动新会话。在 AI 终端内按 `Ctrl-\`、`Ctrl-n` 返回普通模式，再按对应快捷键收起。单独按 `Esc` 会直接传给 AI。Codex 与 Antigravity CLI 此入口只提供终端集成，不自动同步编辑器选区。
 
 ---
 
 ## 沙盒代码运行器说明
 
-`scripts/sandbox-run` 用 `bwrap` 把运行环境隔离在「当前目录 + 只读系统」里，默认断网。
+`scripts/sandbox-run` 用 `bwrap` 把运行环境隔离在「当前目录 + 只读系统」里。Neovim 代码运行器默认启用网络，可在 `<leader>c` 代码菜单按 `n` 切换。
 
 | 环境变量 | 效果 |
 |---|---|
 | `SANDBOX=0` | 完全关闭沙盒 |
 | `SANDBOX_NET=1` | 保留网络（`pip install` / `go mod tidy` / `cargo run` 拉依赖） |
+| `<leader>cn` | 在 `<leader>c` 代码菜单中切换沙盒网络，默认开启 |
 
 各语言默认策略：
 - **shell 类**（bash/zsh/sh）不沙盒 —— 脚本常需系统交互。
-- **Go / Rust(cargo)** 默认开网（拉依赖），并显式注入 `$HOME` 下的缓存绝对路径，否则沙盒改了 HOME 会触发全量重编译。
+- **所有沙盒语言**的网络由 `<leader>cn` 统一控制，Neovim 启动时默认开启。Go / Rust(cargo) 显式注入 `$HOME` 下的缓存绝对路径，否则沙盒改了 HOME 会触发全量重编译。
 - **C / C++ / Rust(单文件)** 编译产物落 `/tmp`，不污染源码目录。
 - **Python** 自动探测 `.venv` / `venv` / `env` / `~/.venv`。
 
@@ -355,8 +361,8 @@ Lazy 会下载 `libtexprintf` 并执行上游构建流程；需要 C 编译器�
 在 Kitty 中打开 Markdown 后，视口内的本地图片和 HTTP(S) 图片会自动显示；云端图片由 curl 下载并缓存到
 `~/.cache/nvim/snacks/image`。本机已安装所需的 ImageMagick、curl 和 Markdown Tree-sitter 解析器。
 
-图片最大显示尺寸为 80 列 × 30 行，保留链接便于编辑。打开笔记及滚动时自动加载图片，无需移动光标到链接或按快捷键；
-`<leader>mi` 只是额外的浮窗查看方式。`png!small` 等带图床后缀的链接原样交给 curl 下载，由 ImageMagick 识别图片内容。
+图片最大显示尺寸为 80 列 × 30 行，保留链接便于编辑。打开笔记及滚动时自动加载图片。
+左键点击图片或图片链接打开浮窗，点击浮窗外或按 `q` / `Esc` 关闭。`png!small` 等带图床后缀的链接原样交给 curl 下载，由 ImageMagick 识别图片内容。
 公式继续交给 render-markdown + utftex，Snacks 的数学渲染已关闭。
 
 `~/.config/tmux/tmux.conf` 已启用 `allow-passthrough`；Snacks 启动时也会为当前 tmux pane 开启透传。
@@ -416,7 +422,14 @@ API 用法参见 [PicList 官方文档](https://www.piclist.cn/en/api)。
 
 ## LiveSync 双向同步
 
-安装本地插件到 `~/tools/nvim-livesync`，再创建 `~/.config/nvim/local.lua`。该文件由 Git 忽略。
+自写插件已随仓库内置在 `local_plugins/`（含 `nvim-livesync`、`baseview.nvim`、`livesync.nvim`）；若本机 `~/tools/` 下存在同名开发目录则优先使用。
+
+首次使用可按 `<leader>nc`（或执行 `:LiveSyncSettings`）打开连接与服务器设置面板，配置会持久化保存到 `~/.config/nvim/livesync.json`（权限 `0600`，由 Git 忽略；仓库内提供 [livesync.example.json](livesync.example.json) 模板）：
+
+- `explicit` 模式：直接填写 CouchDB 服务器地址、数据库名、用户名、密码、端到端加密口令与可选自定义解析 IP；
+- `obsidian_data` 模式：直接读取笔记库 `.obsidian/plugins/obsidian-livesync/data.json`。
+
+如需为 Obsidian / PicList 指定本机路径，也可创建 `~/.config/nvim/local.lua`（同样由 Git 忽略）：
 
 ```lua
 return {
@@ -425,13 +438,26 @@ return {
 }
 ```
 
-LiveSync 从笔记库的 `.obsidian/plugins/obsidian-livesync/data.json` 读取连接设置。配置好后可用 `:LiveSyncDoctor` 检查连接，
-用 `:LiveSyncStart` / `:LiveSyncStop` 控制同步，用 `:LiveSyncStatus` 查看状态。默认关闭自动同步。
+配置好后可用 `<leader>nh`（`:LiveSyncDoctor`）检查连接，`<leader>ns` / `<leader>nx` 控制同步，`<leader>ni` 查看状态，`<leader>np` 打开差异面板。默认关闭自动同步。
+
+## Obsidian 笔记链接
+
+`<leader>ml` 打开光标处的 Obsidian 双链或 Markdown 链接，支持别名、标题和块引用。
+`<leader>mo` 列出当前笔记的出链，`<leader>mb` 查找反链，`<leader>mr` 返回上次跳转位置。`<leader>` 是空格。
+
+## Obsidian Excalidraw 画布
+
+打开带 `excalidraw-plugin` 属性的 `.md` 文件时，Neovim 会在编辑区用终端字符绘制只读画布。
+点击带链接的文字或图形即可跳到目标笔记。也可以用方向键移动光标，再按 `<CR>` 或 `<leader>ml`。
+`<leader>mo` 查看画布出链，`<C-o>` 或 `<leader>mr` 返回画布。
+`h` / `j` / `k` / `l` 平移，`+` / `-` 缩放，`0` 缩放至全图。也可以用鼠标滚轮上下平移。
+`e` 切换到 Markdown 源码，`<leader>md` 或 `:ExcalidrawCanvas` 从源码打开画布，`q` 退出画布。
 
 ## Obsidian Bases 表格视图
 
 打开 `.base` 文件后，`baseview.nvim` 会在 Neovim 编辑区内显示只读表格或卡片视图，不会启动网页或修改 `.base` / 笔记文件。
 `<Tab>` / `<S-Tab>` 切换视图，`<CR>` 打开当前笔记，`e` 查看 YAML 源码，`q` 返回打开前的 buffer；`:BaseView` 可选择或指定 Base，`:BaseRefresh` 重新读取。
+`<leader>ml` 跟随光标所在的单元格链接，普通单元格则打开该行对应的笔记。
 查询结果由本地 Python + PyYAML 引擎计算，公式只接受插件实现的安全表达式子集；当前 `网安数据库.base` 的全部 7 个视图均可解析。
 实现和完整按键说明见 [baseview.nvim README](../../tools/baseview.nvim/README.md)。
 

@@ -85,6 +85,7 @@ local lines = {
   "  9. 临时文件",
   "",
   "  :TempFile     新建 markdown 临时文件",
+  "  <leader>;     打开启动看板（GitHub 热力图 / 活跃度）",
   "  <leader>t     打开当前快捷键备忘面板",
   "  <leader>l     切换临时文件语言",
   "  F2            另存为",
@@ -118,6 +119,7 @@ local lines = {
   "",
   "  <leader>ao    切换 omp 终端（右侧，自动同步上下文）",
   "  <leader>ac    切换 Codex 终端（右侧，保留会话）",
+  "  <leader>aa    切换 Antigravity CLI 终端（右侧，保留会话）",
   "  Ctrl-\\ Ctrl-n  AI 终端返回普通模式，再用上述快捷键收起",
   "  <leader>g     浮动 lazygit",
   "",
@@ -163,17 +165,20 @@ local lines = {
   "  <leader>nx    停止同步",
   "  <leader>ni    查看同步状态与进度",
   "  <leader>nn    立即同步整个笔记库",
-  "  <leader>nu    推送当前笔记",
-  "  <leader>nd    拉取当前笔记",
-  "  <leader>nc    查看同步冲突",
+  "  <leader>np    打开本地与远端差异面板",
   "  <leader>nh    连接诊断",
+  "  <leader>nc    连接与服务器设置面板",
   "",
-  "  19. 图片放大（保留原有正文图片显示）",
+  "  19. 笔记链接 / 图片预览",
   "",
+  "  <leader>ml    打开笔记链接；在 Base 中打开单元格链接或当前行笔记",
+  "  <leader>mo    列出当前笔记的出链",
+  "  <leader>mb    列出引用当前笔记的反链",
+  "  <leader>mr    返回上次跳转位置",
+  "  <leader>md    打开 Excalidraw 画布",
+  "  <leader>mh    切换纯 HTML 侧栏渲染预览（Markdown 内纯 HTML 自动原地渲染）",
   "  鼠标左键      点击图片放大预览",
-  "  <leader>mi    放大查看光标处图片",
-  "  q / Esc       关闭图片预览并返回正文",
-  "  <leader>mI    关闭图片预览",
+  "  点击预览框外  关闭图片预览（也可按 q / Esc）",
   "",
 }
 
@@ -205,12 +210,14 @@ function M.open()
   end
 
   local ui = vim.api.nvim_list_uis()[1]
+  local ui_w = ui and ui.width or vim.o.columns
+  local ui_h = ui and ui.height or vim.o.lines
 
-  local width = math.min(88, ui.width - 4)
-  local height = math.min(#lines, ui.height - 6)
+  local width = math.min(88, ui_w - 4)
+  local height = math.min(#lines, ui_h - 6)
 
-  local row = math.floor((ui.height - height) / 2)
-  local col = math.floor((ui.width - width) / 2)
+  local row = math.floor((ui_h - height) / 2)
+  local col = math.floor((ui_w - width) / 2)
 
   local buf = vim.api.nvim_create_buf(false, true)
 

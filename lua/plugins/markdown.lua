@@ -38,8 +38,13 @@ return {
         },
         pipe_table = {
           border_virtual = true,
+          -- 渲染阶段按内容自动紧致对齐列宽，不依赖也不往源码里塞对齐空格。
+          cell = "trimmed",
         },
-        custom_handlers = { latex = require("config.markdown_math") },
+        custom_handlers = {
+          latex = require("config.markdown_math"),
+          html = require("config.markdown_html"),
+        },
         -- 渲染的窗口模式（普通/命令/终端）
         render_modes = { "n", "c", "t" },
         -- Mermaid 交给 Snacks；隐藏结束围栏会连带隐藏其上的图像虚拟行。
@@ -54,6 +59,7 @@ return {
     end,
     config = function(_, opts)
       require("config.markdown_tables").setup()
+      require("config.markdown_html").setup()
       require("render-markdown").setup(opts)
 
       -- 挂上 markdown 专属快捷键 + 表格自动对齐
@@ -69,6 +75,7 @@ return {
       if vim.bo[0].filetype == "markdown" then
         md.setup(0)
       end
+      require("config.excalidraw_canvas").setup()
     end,
   },
 

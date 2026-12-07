@@ -1,0 +1,22 @@
+{
+  "name": "nvim-livesync",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Neovim client compatible with Obsidian Self-hosted LiveSync",
+  "type": "module",
+  "engines": {
+    "node": ">=20.18.1"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "test:lua": "nvim --headless -i NONE -u tests/minimal_init.lua -c \"lua require('tests.lua_spec').run()\" -c \"if v:errmsg != '' | cquit 1 | endif\" -c \"qa!\"",
+    "test:live": "nvim --headless -i NONE -u tests/minimal_init.lua -c \"lua local ok,e=pcall(function() require('tests.live_smoke').run() end); if not ok then vim.api.nvim_err_writeln(e); vim.cmd('cquit 1') end\" -c \"qa!\"",
+    "check": "node --check bridge/cli.mjs && node --check bridge/sync-engine.mjs && node --check bridge/couch-client.mjs"
+  },
+  "dependencies": {
+    "@vrtmrz/livesync-commonlib": "0.1.42",
+    "chokidar": "4.0.3",
+    "minimatch": "10.2.6",
+    "undici": "7.16.0"
+  }
+}

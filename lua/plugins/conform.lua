@@ -23,7 +23,8 @@ return {
       typescript = { "prettierd", "prettier", stop_after_first = true },
       json = { "prettierd", "prettier", stop_after_first = true },
       yaml = { "prettierd", "prettier", stop_after_first = true },
-      markdown = { "prettierd", "prettier", stop_after_first = true },
+      -- Markdown 表格由 render-markdown 在渲染时对齐，保存时不自动塞空格重排
+      -- markdown = { "prettierd", "prettier", stop_after_first = true },
     },
   },
 }

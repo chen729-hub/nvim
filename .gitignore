@@ -33,3 +33,17 @@ Thumbs.db
 
 # 个人路径和 LiveSync DNS 设置
 /local.lua
+
+# LiveSync 本机连接配置文件（持久化保存在本机，绝不提交到 Git；仓库内提供 livesync.example.json 模板）
+/livesync.json
+
+# local_plugins 内置自写插件的运行依赖与缓存
+local_plugins/**/node_modules/
+local_plugins/**/__pycache__/
+local_plugins/**/*.pyc
+local_plugins/**/tests/.tmp/
+local_plugins/**/private/
+local_plugins/**/settings.json
+local_plugins/**/.livesync/
+local_plugins/**/test-results/
+local_plugins/**/*.log

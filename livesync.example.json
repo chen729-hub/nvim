@@ -1,0 +1,21 @@
+{
+  "vault_path": "~/path/to/your/vault",
+  "auto_start": false,
+  "sync": {
+    "remote_delete": "trash"
+  },
+  "connection": {
+    "source": "explicit",
+    "url": "https://couchdb.example.com",
+    "database": "obsidian",
+    "username": "your-username",
+    "password": "",
+    "passphrase": "",
+    "obfuscate_passphrase": "",
+    "resolve_ip": "",
+    "data_path": "",
+    "database_override": "",
+    "allow_initialize_empty": false,
+    "config_passphrase_env": "NVIM_LIVESYNC_CONFIG_PASSPHRASE"
+  }
+}
