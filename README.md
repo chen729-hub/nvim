@@ -422,21 +422,12 @@ API 用法参见 [PicList 官方文档](https://www.piclist.cn/en/api)。
 
 ## LiveSync 双向同步
 
-自写插件已随仓库内置在 `local_plugins/`（含 `nvim-livesync`、`baseview.nvim`）；若本机 `~/tools/` 下存在同名开发目录则优先使用。
+自写插件统一内置在 `local_plugins/`（含 `nvim-livesync` 与 `baseview.nvim`）。首次在新机器上克隆后，lazy.nvim 会自动在 `local_plugins/nvim-livesync` 下执行 `npm ci --omit=dev`。
 
-首次使用可按 `<leader>nc`（或执行 `:LiveSyncSettings`）打开连接与服务器设置面板，配置会持久化保存到 `~/.config/nvim/livesync.json`（权限 `0600`，由 Git 忽略；仓库内提供 [livesync.example.json](livesync.example.json) 模板）：
+按 `<leader>nc`（或执行 `:LiveSyncSettings`）打开连接与服务器设置面板，配置会持久化保存到 `~/.config/nvim/livesync.json`（权限 `0600`，由 Git 忽略；仓库内提供 [livesync.example.json](livesync.example.json) 模板），Obsidian / PicList / BaseView 也会自动复用其中的 `vault_path`：
 
 - `explicit` 模式：直接填写 CouchDB 服务器地址、数据库名、用户名、密码、端到端加密口令与可选自定义解析 IP；
 - `obsidian_data` 模式：直接读取笔记库 `.obsidian/plugins/obsidian-livesync/data.json`。
-
-如需为 Obsidian / PicList 指定本机路径，也可创建 `~/.config/nvim/local.lua`（同样由 Git 忽略）：
-
-```lua
-return {
-  vault_path = vim.fn.expand("~/path/to/vault"),
-  -- livesync_resolve_ip = "192.0.2.1", -- 默认使用系统 DNS，需要时填入本机使用的地址
-}
-```
 
 配置好后可用 `<leader>nh`（`:LiveSyncDoctor`）检查连接，`<leader>ns` / `<leader>nx` 控制同步，`<leader>ni` 查看状态，`<leader>np` 打开差异面板。默认关闭自动同步。
 

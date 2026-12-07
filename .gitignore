@@ -41,9 +41,4 @@ Thumbs.db
 local_plugins/**/node_modules/
 local_plugins/**/__pycache__/
 local_plugins/**/*.pyc
-local_plugins/**/tests/.tmp/
-local_plugins/**/private/
-local_plugins/**/settings.json
-local_plugins/**/.livesync/
-local_plugins/**/test-results/
 local_plugins/**/*.log

@@ -1,17 +1,11 @@
--- 使用本机已验证的客户端；优先加载 ~/tools/nvim-livesync，不存在时自动回退到仓库内 local_plugins/nvim-livesync。
--- 服务器与连接信息持久化保存在 ~/.config/nvim/livesync.json（由 Git 忽略，可通过 <leader>nc 设置面板编辑）。
+-- 插件源码统一位于 ~/.config/nvim/local_plugins/nvim-livesync。
+-- 服务器与连接信息持久化保存在 ~/.config/nvim/livesync.json（由 Git 忽略，按 <leader>nc 打开设置面板）。
+local config_dir = vim.fn.stdpath("config")
 local settings = require("config.local_settings")
 local vault = settings.vault_path
-local config_file = vim.fs.joinpath(vim.fn.stdpath("config"), "livesync.json")
-
-local function plugin_dir(name)
-  local external = vim.fn.expand("~/tools/" .. name)
-  if vim.fn.isdirectory(external) == 1 then return external end
-  return vim.fs.joinpath(vim.fn.stdpath("config"), "local_plugins", name)
-end
 
 return {
-  dir = plugin_dir("nvim-livesync"),
+  dir = vim.fs.joinpath(config_dir, "local_plugins", "nvim-livesync"),
   name = "nvim-livesync",
   main = "nvim_livesync",
   lazy = false,
@@ -27,7 +21,7 @@ return {
   },
   opts = {
     auto_start = false,
-    config_file = config_file,
+    config_file = vim.fs.joinpath(config_dir, "livesync.json"),
     vault_path = vault,
     state_dir = vault and (vim.fn.stdpath("state") .. "/nvim-livesync/main-vault") or nil,
     connection = {

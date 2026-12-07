@@ -1,37 +1,9 @@
-local settings = require("config.local_settings")
-
-local function resolve_vault()
-  if settings.vault_path and settings.vault_path ~= "" then
-    return settings.vault_path
-  end
-  local ls_path = vim.fs.joinpath(vim.fn.stdpath("config"), "livesync.json")
-  local stat = vim.uv.fs_stat(ls_path)
-  if stat then
-    local fd = vim.uv.fs_open(ls_path, "r", 438)
-    if fd then
-      local content = vim.uv.fs_read(fd, stat.size, 0)
-      vim.uv.fs_close(fd)
-      local ok, data = pcall(vim.json.decode, content or "")
-      if ok and type(data) == "table" and type(data.vault_path) == "string" and data.vault_path ~= "" then
-        return vim.fn.expand(data.vault_path)
-      end
-    end
-  end
-  return nil
-end
-
-local function plugin_dir(name)
-  local external = vim.fn.expand("~/tools/" .. name)
-  if vim.fn.isdirectory(external) == 1 then return external end
-  return vim.fs.joinpath(vim.fn.stdpath("config"), "local_plugins", name)
-end
-
-local vault = resolve_vault()
+local vault = require("config.local_settings").vault_path
 if not vault then return {} end
 
 return {
   {
-    dir = plugin_dir("baseview.nvim"),
+    dir = vim.fs.joinpath(vim.fn.stdpath("config"), "local_plugins", "baseview.nvim"),
     name = "baseview.nvim",
     main = "baseview",
     lazy = false,
