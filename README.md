@@ -422,7 +422,7 @@ API 用法参见 [PicList 官方文档](https://www.piclist.cn/en/api)。
 
 ## LiveSync 双向同步
 
-自写插件已随仓库内置在 `local_plugins/`（含 `nvim-livesync`、`baseview.nvim`、`livesync.nvim`）；若本机 `~/tools/` 下存在同名开发目录则优先使用。
+自写插件已随仓库内置在 `local_plugins/`（含 `nvim-livesync`、`baseview.nvim`）；若本机 `~/tools/` 下存在同名开发目录则优先使用。
 
 首次使用可按 `<leader>nc`（或执行 `:LiveSyncSettings`）打开连接与服务器设置面板，配置会持久化保存到 `~/.config/nvim/livesync.json`（权限 `0600`，由 Git 忽略；仓库内提供 [livesync.example.json](livesync.example.json) 模板）：
 
